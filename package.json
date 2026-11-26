@@ -1,0 +1,39 @@
+{
+  "name": "superskope-mcp",
+  "version": "1.3.0",
+  "description": "WhatsApp MCP server for SuperSkope. Read-only by default: scoped access to your chats, groups, schedules and work for Claude, Cursor and other MCP hosts.",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "superskope-mcp": "mcp-server.mjs"
+  },
+  "main": "customer-mcp.mjs",
+  "files": [
+    "mcp-server.mjs",
+    "customer-mcp.mjs",
+    "superskope.mjs"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "homepage": "https://superskope.com/whatsapp-mcp-server",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ajayveyron/superskope-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ajayveyron/superskope-mcp/issues"
+  },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "whatsapp",
+    "whatsapp-mcp",
+    "claude",
+    "ai-agents",
+    "superskope"
+  ],
+  "author": "SuperSkope (https://superskope.com)",
+  "mcpName": "io.github.ajayveyron/superskope-mcp"
+}

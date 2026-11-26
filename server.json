@@ -1,0 +1,46 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.ajayveyron/superskope-mcp",
+  "title": "SuperSkope WhatsApp",
+  "description": "Read-only-by-default WhatsApp MCP server for your SuperSkope chats, groups, schedules and work.",
+  "version": "1.3.0",
+  "websiteUrl": "https://superskope.com/whatsapp-mcp-server",
+  "repository": {
+    "url": "https://github.com/ajayveyron/superskope-mcp",
+    "source": "github"
+  },
+  "icons": [
+    {
+      "src": "https://raw.githubusercontent.com/ajayveyron/superskope-mcp/main/icon.png",
+      "mimeType": "image/png",
+      "sizes": ["512x512"]
+    }
+  ],
+  "packages": [
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/ajayveyron/superskope-mcp/releases/download/v1.3.0/superskope-mcp-1.3.0.mcpb",
+      "version": "1.3.0",
+      "fileSha256": "3ad9111f7c46a687027d2d60e696beb6a1dd6b65f4f4ef6409ffa2a265acfaa7",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "SUPERSKOPE_API_KEY",
+          "description": "SuperSkope customer API key (starts with ss_api_). Create one with read scopes under Developer in app.superskope.com.",
+          "isRequired": true,
+          "isSecret": true,
+          "format": "string"
+        },
+        {
+          "name": "SUPERSKOPE_ORIGIN",
+          "description": "SuperSkope API origin, host only.",
+          "isRequired": true,
+          "format": "string",
+          "default": "https://api.superskope.com"
+        }
+      ]
+    }
+  ]
+}

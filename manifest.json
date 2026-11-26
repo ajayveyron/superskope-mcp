@@ -1,0 +1,195 @@
+{
+  "manifest_version": "0.3",
+  "name": "superskope-mcp",
+  "display_name": "SuperSkope WhatsApp",
+  "version": "1.3.0",
+  "description": "Read-only-by-default WhatsApp MCP server: scoped access to your chats, groups and work in SuperSkope.",
+  "long_description": "Lets Claude and other MCP hosts read the WhatsApp chats, groups, schedules, tickets and reports that a SuperSkope API key allows. It advertises 31 read tools and no write tools. Every call is limited to the key's scopes and the exact conversations the key selects, and reading messages never marks them as read.\n\nSuperSkope connects your existing number as a WhatsApp linked device. It is not the official WhatsApp Business Platform and is not affiliated with WhatsApp or Meta.",
+  "author": {
+    "name": "SuperSkope",
+    "url": "https://superskope.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ajayveyron/superskope-mcp.git"
+  },
+  "homepage": "https://superskope.com/whatsapp-mcp-server",
+  "documentation": "https://docs.superskope.com/developers/sdk-mcp",
+  "support": "https://github.com/ajayveyron/superskope-mcp/issues",
+  "icon": "icon.png",
+  "server": {
+    "type": "node",
+    "entry_point": "mcp-server.mjs",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/mcp-server.mjs"
+      ],
+      "env": {
+        "SUPERSKOPE_ORIGIN": "${user_config.superskope_origin}",
+        "SUPERSKOPE_API_KEY": "${user_config.superskope_api_key}"
+      }
+    }
+  },
+  "user_config": {
+    "superskope_api_key": {
+      "type": "string",
+      "title": "SuperSkope API key",
+      "description": "A customer API key from Developer in app.superskope.com (starts with ss_api_). Give it read scopes and only the chats the assistant may see.",
+      "sensitive": true,
+      "required": true
+    },
+    "superskope_origin": {
+      "type": "string",
+      "title": "API origin",
+      "description": "Use https://api.superskope.com unless you have a dedicated installation.",
+      "default": "https://api.superskope.com",
+      "required": true
+    }
+  },
+  "tools_generated": false,
+  "keywords": [
+    "whatsapp",
+    "whatsapp-mcp",
+    "chats",
+    "groups",
+    "inbox",
+    "superskope"
+  ],
+  "compatibility": {
+    "platforms": [
+      "darwin",
+      "win32",
+      "linux"
+    ],
+    "runtimes": {
+      "node": ">=24.0.0"
+    }
+  },
+  "tools": [
+    {
+      "name": "superskope_check_number",
+      "description": "Check a full phone number with chats:create or contacts:read."
+    },
+    {
+      "name": "superskope_profile",
+      "description": "Read this phone profile with profile:read."
+    },
+    {
+      "name": "superskope_contacts",
+      "description": "Read phone-wide contacts with contacts:read."
+    },
+    {
+      "name": "superskope_contact",
+      "description": "Read one saved contact with contacts:read."
+    },
+    {
+      "name": "superskope_group_invite",
+      "description": "Read a selected group invitation link with groups:invites; requires current admin."
+    },
+    {
+      "name": "superskope_join_requests",
+      "description": "Read pending join requests with groups:requests; requires current admin."
+    },
+    {
+      "name": "superskope_agents",
+      "description": "List only API-created or explicitly delegated registered agents."
+    },
+    {
+      "name": "superskope_agent_access",
+      "description": "Read current membership for an explicitly delegated bot in a selected conversation."
+    },
+    {
+      "name": "superskope_agent_events",
+      "description": "Read callback delivery metadata for a delegated existing agent."
+    },
+    {
+      "name": "superskope_agent_event",
+      "description": "Read private original activation context for a delegated existing agent; messages:read is required for its chat."
+    },
+    {
+      "name": "superskope_capabilities",
+      "description": "Read installed transport capabilities; requires status:read."
+    },
+    {
+      "name": "superskope_access",
+      "description": "Read verified aliases and membership for one selected conversation; requires chats:access:read."
+    },
+    {
+      "name": "superskope_message",
+      "description": "Read one exact message without marking it read."
+    },
+    {
+      "name": "superskope_history",
+      "description": "Read the latest selected-chat transport log with explicit coverage."
+    },
+    {
+      "name": "superskope_group_history",
+      "description": "Read retained selected-group text/captions. Requires history:read and messages:read; before activation is not backfilled."
+    },
+    {
+      "name": "superskope_connection",
+      "description": "Read this phone’s connection state with connection:read."
+    },
+    {
+      "name": "superskope_media",
+      "description": "Read at most 256 KiB of a selected message attachment as base64. A bounded byte range can read later chunks; no automatic download loop."
+    },
+    {
+      "name": "superskope_logs",
+      "description": "Read this key’s request metadata logs, filtered again by current scopes and selected conversations."
+    },
+    {
+      "name": "superskope_events",
+      "description": "Read scoped metadata events. Persist the returned cursor; no message bodies."
+    },
+    {
+      "name": "superskope_status",
+      "description": "Read scoped business connection status."
+    },
+    {
+      "name": "superskope_chats",
+      "description": "Read allowed conversations. Results can be paginated."
+    },
+    {
+      "name": "superskope_messages",
+      "description": "Read messages without marking read."
+    },
+    {
+      "name": "superskope_request_state",
+      "description": "Inspect an original operation key. Never retry unknown outcomes."
+    },
+    {
+      "name": "superskope_groups",
+      "description": "List selected groups."
+    },
+    {
+      "name": "superskope_group",
+      "description": "Read selected group details and participants."
+    },
+    {
+      "name": "superskope_schedules",
+      "description": "List schedules for selected groups."
+    },
+    {
+      "name": "superskope_work_items",
+      "description": "Read selected tickets or tasks."
+    },
+    {
+      "name": "superskope_work_item",
+      "description": "Read a selected ticket or task by ID."
+    },
+    {
+      "name": "superskope_chat_work",
+      "description": "Read labels and custom values in a selected conversation."
+    },
+    {
+      "name": "superskope_library",
+      "description": "Read the phone-wide shared labels and saved replies; needs library:read."
+    },
+    {
+      "name": "superskope_reports",
+      "description": "Read selected-chat reports with retained-history coverage."
+    }
+  ]
+}
