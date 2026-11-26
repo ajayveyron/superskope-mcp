@@ -4,3 +4,4 @@
 .mcpbignore
 server.json
 *.mcpb
+glama.json
