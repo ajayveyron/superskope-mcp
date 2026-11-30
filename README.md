@@ -333,6 +333,8 @@ const mcp = createCustomerMCP({
 - [SDK and MCP docs](https://docs.superskope.com/developers/sdk-mcp)
 - [Keys and permissions](https://docs.superskope.com/developers/authentication)
 - [SuperSkope](https://superskope.com)
+- [Glama listing](https://glama.ai/mcp/servers/ajayveyron/superskope-mcp)
+- [Official MCP Registry entry](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.ajayveyron/superskope-mcp)
 
 ## Licence
 
