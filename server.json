@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.ajayveyron/superskope-mcp",
   "title": "SuperSkope WhatsApp",
-  "description": "Read-only-by-default WhatsApp MCP server for your SuperSkope chats, groups, schedules and work.",
-  "version": "1.3.0",
+  "description": "WhatsApp MCP for SuperSkope chats and groups. Read and write, limited to your API key scopes.",
+  "version": "1.4.1",
   "websiteUrl": "https://superskope.com/whatsapp-mcp-server",
   "repository": {
     "url": "https://github.com/ajayveyron/superskope-mcp",
@@ -13,22 +13,24 @@
     {
       "src": "https://raw.githubusercontent.com/ajayveyron/superskope-mcp/main/icon.png",
       "mimeType": "image/png",
-      "sizes": ["512x512"]
+      "sizes": [
+        "512x512"
+      ]
     }
   ],
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/ajayveyron/superskope-mcp/releases/download/v1.3.0/superskope-mcp-1.3.0.mcpb",
-      "version": "1.3.0",
-      "fileSha256": "3ad9111f7c46a687027d2d60e696beb6a1dd6b65f4f4ef6409ffa2a265acfaa7",
+      "identifier": "https://github.com/ajayveyron/superskope-mcp/releases/download/v1.4.1/superskope-mcp-1.4.1.mcpb",
+      "version": "1.4.1",
+      "fileSha256": "19938b3310c9c2637aa7a9e34c623d0d21b211e665a6f20361c0e09c1718a901",
       "transport": {
         "type": "stdio"
       },
       "environmentVariables": [
         {
           "name": "SUPERSKOPE_API_KEY",
-          "description": "SuperSkope customer API key (starts with ss_api_). Create one with read scopes under Developer in app.superskope.com.",
+          "description": "SuperSkope customer API key (starts with ss_api_). Create one under Developer in app.superskope.com. Its scopes decide which write tools are offered.",
           "isRequired": true,
           "isSecret": true,
           "format": "string"
@@ -39,6 +41,32 @@
           "isRequired": true,
           "format": "string",
           "default": "https://api.superskope.com"
+        },
+        {
+          "name": "SUPERSKOPE_MCP_READ_ONLY",
+          "description": "Set to 1 to offer read tools only.",
+          "isRequired": false,
+          "format": "string"
+        },
+        {
+          "name": "SUPERSKOPE_MCP_LIFECYCLE",
+          "description": "Set to 1 to add phone pairing, QR and disconnect tools when the key has those scopes.",
+          "isRequired": false,
+          "format": "string"
+        }
+      ]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://api.superskope.com/api/v1/mcp",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Bearer followed by your SuperSkope customer API key, for example: Bearer ss_api_...",
+          "isRequired": true,
+          "isSecret": true
         }
       ]
     }

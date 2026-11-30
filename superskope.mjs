@@ -14,6 +14,7 @@ export class SuperSkope {
   if(!r.ok)throw new SuperSkopeError(v.error||'Request failed.',{status:r.status,details:v,uncertain:method!=='GET'});return v;
  }
  status(){return this.request('/status');}
+ key(){return this.request('/key');}
  capabilities(){return this.request('/capabilities');}
  updates(after){return this.request('/updates'+(after?'?after='+encodeURIComponent(after):''));}
  access(chatId){return this.request('/chats/'+encodeURIComponent(chatId)+'/access');}
@@ -70,6 +71,14 @@ export class SuperSkope {
  }
  automation(chatId){return this.request('/chats/'+encodeURIComponent(chatId)+'/automation');}
  setPaused(chatId,paused,expectedVersion){if(typeof paused!=='boolean'||!Number.isInteger(expectedVersion))throw Error('Use paused and the current expectedVersion.');return this.request('/chats/'+encodeURIComponent(chatId)+'/automation',{method:'PUT',body:{paused,expectedVersion}});}
+ // Draft mode: agent replies wait for review. Keys can switch to drafts, never to automatic replies.
+ useDrafts(chatId,expectedVersion,{paused=false}={}){if(!Number.isInteger(expectedVersion))throw Error('Use the current expectedVersion.');return this.request('/chats/'+encodeURIComponent(chatId)+'/automation',{method:'PUT',body:{paused,expectedVersion,mode:'draft'}});}
+ agentDrafts(chatId){return this.request('/chats/'+encodeURIComponent(chatId)+'/agent-drafts');}
+ // Sent at most once; an uncertain result stays 'unknown' and is never retried.
+ sendAgentDraft(chatId,draftId,{text}={}){return this.request('/chats/'+encodeURIComponent(chatId)+'/agent-drafts/'+encodeURIComponent(draftId)+'/send',{method:'POST',body:text===undefined?{}:{text}});}
+ discardAgentDraft(chatId,draftId){return this.request('/chats/'+encodeURIComponent(chatId)+'/agent-drafts/'+encodeURIComponent(draftId),{method:'DELETE',body:{}});}
+ notes(chatId){return this.request('/chats/'+encodeURIComponent(chatId)+'/notes');}
+ previewAgent(chatId,text,{instructions,shareNotes}={}){return this.request('/chats/'+encodeURIComponent(chatId)+'/automation/preview',{method:'POST',body:{text,...(instructions!==undefined?{instructions}:{}),...(shareNotes!==undefined?{shareNotes}:{})}});}
  effect(path,method,body,idempotencyKey){if(!/^[A-Za-z0-9_-]{8,128}$/.test(idempotencyKey||''))throw Error('An explicit idempotency key is required.');return this.request(path,{method,body,idempotencyKey});}
  groups(){return this.request('/groups');}
  group(chatId){return this.request('/groups/'+encodeURIComponent(chatId));}

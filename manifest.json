@@ -2,9 +2,9 @@
   "manifest_version": "0.3",
   "name": "superskope-mcp",
   "display_name": "SuperSkope WhatsApp",
-  "version": "1.3.0",
-  "description": "Read-only-by-default WhatsApp MCP server: scoped access to your chats, groups and work in SuperSkope.",
-  "long_description": "Lets Claude and other MCP hosts read the WhatsApp chats, groups, schedules, tickets and reports that a SuperSkope API key allows. It advertises 31 read tools and no write tools. Every call is limited to the key's scopes and the exact conversations the key selects, and reading messages never marks them as read.\n\nSuperSkope connects your existing number as a WhatsApp linked device. It is not the official WhatsApp Business Platform and is not affiliated with WhatsApp or Meta.",
+  "version": "1.4.1",
+  "description": "WhatsApp MCP server for SuperSkope: read and act on your chats, groups and work, limited to your API key.",
+  "long_description": "Lets Claude and other MCP clients read and act on the WhatsApp chats, groups, schedules, tickets and reports that a SuperSkope API key allows. It offers up to 31 read tools and 26 write tools (send, reply, react, manage groups, schedules and work), each only when the key's scopes allow it. Your client asks you before each write. Every call is limited to the exact conversations the key selects, reading never marks messages as read, and an uncertain write is never retried.\n\nSuperSkope connects your existing number as a WhatsApp linked device. It is not the official WhatsApp Business Platform and is not affiliated with WhatsApp or Meta.",
   "author": {
     "name": "SuperSkope",
     "url": "https://superskope.com"
@@ -27,7 +27,8 @@
       ],
       "env": {
         "SUPERSKOPE_ORIGIN": "${user_config.superskope_origin}",
-        "SUPERSKOPE_API_KEY": "${user_config.superskope_api_key}"
+        "SUPERSKOPE_API_KEY": "${user_config.superskope_api_key}",
+        "SUPERSKOPE_MCP_READ_ONLY": "${user_config.superskope_read_only}"
       }
     }
   },
@@ -35,7 +36,7 @@
     "superskope_api_key": {
       "type": "string",
       "title": "SuperSkope API key",
-      "description": "A customer API key from Developer in app.superskope.com (starts with ss_api_). Give it read scopes and only the chats the assistant may see.",
+      "description": "A customer API key from Developer in app.superskope.com (starts with ss_api_). Its scopes decide which write tools are offered; select only the chats the assistant may use.",
       "sensitive": true,
       "required": true
     },
@@ -45,6 +46,13 @@
       "description": "Use https://api.superskope.com unless you have a dedicated installation.",
       "default": "https://api.superskope.com",
       "required": true
+    },
+    "superskope_read_only": {
+      "type": "boolean",
+      "title": "Read-only",
+      "description": "Offer read tools only, even if the key has write scopes.",
+      "default": false,
+      "required": false
     }
   },
   "tools_generated": false,
@@ -54,7 +62,9 @@
     "chats",
     "groups",
     "inbox",
-    "superskope"
+    "superskope",
+    "whatsapp-groups",
+    "mcp"
   ],
   "compatibility": {
     "platforms": [
@@ -190,6 +200,115 @@
     {
       "name": "superskope_reports",
       "description": "Read selected-chat reports with retained-history coverage."
+    },
+    {
+      "name": "superskope_connection_qr",
+      "description": "Read the private, temporary pairing QR for this phone. Needs connection:pair and lifecycle tools turned on. Keep its contents private."
+    },
+    {
+      "name": "superskope_start_chat",
+      "description": "Send the first text to a verified phone number. Needs chats:create and messages:write; chats:created also grants access to the new chat."
+    },
+    {
+      "name": "superskope_update_profile",
+      "description": "Update this phone’s WhatsApp profile with profile:write. Body has one action: name, about, picture or remove-picture."
+    },
+    {
+      "name": "superskope_save_contact",
+      "description": "Save contact names on this phone with contacts:write."
+    },
+    {
+      "name": "superskope_reset_invite",
+      "description": "Reset a selected group’s invitation link with groups:invites. The old link stops working. Needs the current code and group admin."
+    },
+    {
+      "name": "superskope_decide_join_requests",
+      "description": "Approve or reject exact pending join requests with groups:requests, using the current queue version."
+    },
+    {
+      "name": "superskope_group_approval",
+      "description": "Turn admin approval for new members on or off with groups:permissions, using the currently observed value."
+    },
+    {
+      "name": "superskope_message_action",
+      "description": "Edit or delete your own sent message, or forward, pin or unpin an exact message. Each action has its own scope (messages:edit, messages:delete, messages:forward, messages:pin); forward also needs messages:write on the target chat."
+    },
+    {
+      "name": "superskope_create_agent",
+      "description": "Create a pull agent owned by this key, with no chats enrolled. Needs agents:manage."
+    },
+    {
+      "name": "superskope_update_agent",
+      "description": "Update a pull agent created by this key, using its current expectedVersion. Needs agents:manage."
+    },
+    {
+      "name": "superskope_agent_chat",
+      "description": "Enroll or release a selected chat for a pull agent created by this key, using its current version. Needs agents:enroll. Never resumes a human takeover."
+    },
+    {
+      "name": "superskope_chat_action",
+      "description": "Mark a selected chat read or unread, or archive or unarchive it, with chats:write."
+    },
+    {
+      "name": "superskope_start_connection",
+      "description": "Start pairing this phone with connection:pair. Lifecycle tool."
+    },
+    {
+      "name": "superskope_confirm_connection",
+      "description": "Confirm the exact WhatsApp account that was paired, with connection:pair. Lifecycle tool."
+    },
+    {
+      "name": "superskope_disconnect_connection",
+      "description": "Disconnect this phone with connection:disconnect and the current connection version. Ends its linked session and pauses sending. Lifecycle tool."
+    },
+    {
+      "name": "superskope_reply_text",
+      "description": "Send a quoted text reply to an exact message in a selected chat. Needs messages:write (or messages:bot with an agent)."
+    },
+    {
+      "name": "superskope_send_attachment",
+      "description": "Send a base64 file up to 5 MiB to a selected chat. Body has type, filename, data, and optional caption and replyTo. Needs messages:write (or messages:bot with an agent)."
+    },
+    {
+      "name": "superskope_react",
+      "description": "Set your reaction on an exact message with messages:react. An empty emoji removes it."
+    },
+    {
+      "name": "superskope_send_text",
+      "description": "Send a text message to a selected chat. Needs messages:write (or messages:bot with an agent)."
+    },
+    {
+      "name": "superskope_create_group",
+      "description": "Create a WhatsApp group on this phone with groups:create. groups:created also grants access to the new group."
+    },
+    {
+      "name": "superskope_leave_group",
+      "description": "Leave a selected group with groups:leave. This can end access to it."
+    },
+    {
+      "name": "superskope_group_action",
+      "description": "Change a selected group: add, remove, promote or demote members (groups:members), admin-only settings (groups:permissions), subject, description or picture (groups:profile), or leave (groups:leave). Group admin rules still apply."
+    },
+    {
+      "name": "superskope_create_schedule",
+      "description": "Create a scheduled message for a selected group with schedules:write."
+    },
+    {
+      "name": "superskope_schedule_change",
+      "description": "Update, pause, resume, skip or delete a selected schedule with schedules:write. Put expectedUpdatedAt in body; skip also needs expectedNextRun."
+    },
+    {
+      "name": "superskope_save_work",
+      "description": "Create or update a selected ticket or task with work:write. Edits need expectedVersion."
+    },
+    {
+      "name": "superskope_remove_work",
+      "description": "Remove a selected ticket or task with work:write, using its current version."
+    },
+    {
+      "name": "superskope_update_chat_work",
+      "description": "Update labels and fields on a selected chat with work:write, using expectedVersion."
     }
-  ]
+  ],
+  "license": "MIT"
 }
