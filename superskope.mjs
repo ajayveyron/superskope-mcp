@@ -48,7 +48,10 @@ export class SuperSkope {
  groupJoinRequests(groupId){return this.request('/groups/'+encodeURIComponent(groupId)+'/join-requests');}
  decideGroupJoinRequests(groupId,action,participants,expectedVersion,{idempotencyKey}={}){return this.effect('/groups/'+encodeURIComponent(groupId)+'/join-requests','POST',{action,participants,expectedVersion},idempotencyKey);}
  setGroupApproval(groupId,required,expectedRequired,{idempotencyKey}={}){return this.effect('/groups/'+encodeURIComponent(groupId)+'/join-requests/settings','PUT',{required,expectedRequired},idempotencyKey);}
- chats({limit=50,offset=0}={}){return this.request('/chats?'+new URLSearchParams({limit,offset}));}
+ chats({limit=50,offset=0,search,kind}={}){const p=new URLSearchParams({limit,offset});if(search!==undefined)p.set('search',search);if(kind!==undefined)p.set('kind',kind);return this.request('/chats?'+p);}
+searchMessages(q,{chatId,limit,cursor}={}){const p=new URLSearchParams({q});if(chatId!==undefined)p.set('chatId',chatId);if(limit!==undefined)p.set('limit',limit);if(cursor!==undefined&&cursor!==null)p.set('cursor',cursor);return this.request('/search/messages?'+p);}
+reactions(chatId,{since,limit}={}){const p=new URLSearchParams();if(since!==undefined)p.set('since',since);if(limit!==undefined)p.set('limit',limit);return this.request('/chats/'+encodeURIComponent(chatId)+'/reactions'+(p.size?'?'+p:''));}
+findMessage(messageId){return this.request('/messages/'+encodeURIComponent(messageId));}
  messages(chatId,{limit=50,offset=0,before}={}){const p=new URLSearchParams({limit,offset});if(before!==undefined)p.set('before',before);return this.request('/chats/'+encodeURIComponent(chatId)+'/messages?'+p);}
  events(after){return this.request('/events'+(after?'?after='+encodeURIComponent(after):''));}
  logs({limit=50,before}={}){const p=new URLSearchParams({limit});if(before!==undefined)p.set('before',before);return this.request('/logs?'+p);}
@@ -82,7 +85,7 @@ export class SuperSkope {
  effect(path,method,body,idempotencyKey){if(!/^[A-Za-z0-9_-]{8,128}$/.test(idempotencyKey||''))throw Error('An explicit idempotency key is required.');return this.request(path,{method,body,idempotencyKey});}
  groups(){return this.request('/groups');}
  group(chatId){return this.request('/groups/'+encodeURIComponent(chatId));}
- createGroup(subject,participants=[],{idempotencyKey}={}){return this.effect('/groups','POST',{subject,participants},idempotencyKey);}
+ createGroup(subject,participants=[],{idempotencyKey,description,picture}={}){return this.effect('/groups','POST',{subject,participants,...(description!==undefined?{description}:{}),...(picture!==undefined?{picture:{data:picture}}:{})},idempotencyKey);}
  leaveGroup(chatId,{idempotencyKey}={}){return this.groupAction(chatId,{action:'leave'},{idempotencyKey});}
  groupAction(chatId,action,{idempotencyKey}={}){return this.effect('/groups/'+encodeURIComponent(chatId)+'/actions','POST',action,idempotencyKey);}
  schedules(){return this.request('/schedules');}

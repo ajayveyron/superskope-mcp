@@ -2,9 +2,9 @@
   "manifest_version": "0.3",
   "name": "superskope-mcp",
   "display_name": "SuperSkope WhatsApp",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "description": "WhatsApp MCP server for SuperSkope: read and act on your chats, groups and work, limited to your API key.",
-  "long_description": "Lets Claude and other MCP clients read and act on the WhatsApp chats, groups, schedules, tickets and reports that a SuperSkope API key allows. It offers up to 31 read tools and 26 write tools (send, reply, react, manage groups, schedules and work), each only when the key's scopes allow it. Your client asks you before each write. Every call is limited to the exact conversations the key selects, reading never marks messages as read, and an uncertain write is never retried.\n\nSuperSkope connects your existing number as a WhatsApp linked device. It is not the official WhatsApp Business Platform and is not affiliated with WhatsApp or Meta.",
+  "long_description": "Lets Claude and other MCP clients read and act on the WhatsApp chats, groups, schedules, tickets and reports that a SuperSkope API key allows. It offers up to 34 read tools (including message search, reactions since a time and lookup by message ID) and 26 write tools (send, reply, react, manage groups, schedules and work), each only when the key's scopes allow it. Your client asks you before each write. Every call is limited to the conversations the key covers (selected chats, or all conversations on its number), reading never marks messages as read, and an uncertain write is never retried.\n\nSuperSkope connects your existing number as a WhatsApp linked device. It is not the official WhatsApp Business Platform and is not affiliated with WhatsApp or Meta.",
   "author": {
     "name": "SuperSkope",
     "url": "https://superskope.com"

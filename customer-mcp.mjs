@@ -20,9 +20,12 @@ const READ_TOOLS=[
  tool('superskope_connection','Read this phone’s connection state with connection:read.'),
  tool('superskope_media','Read at most 256 KiB of a selected message attachment as base64. A bounded byte range can read later chunks; no automatic download loop.',{chatId:str,messageId:str,range:str},['chatId','messageId']),
  tool('superskope_logs','Read this key’s request metadata logs, filtered again by current scopes and selected conversations.',{limit:integer,before:integer}),
- tool('superskope_events','Read scoped metadata events. Persist the returned cursor; no message bodies.',{after:str}),
+ tool('superskope_events','Read scoped events. Persist the returned cursor. Message bodies appear only with events:content.',{after:str}),
  tool('superskope_status','Read scoped business connection status.'),
- tool('superskope_chats','Read allowed conversations. Results can be paginated.',{limit:integer,offset:integer}),
+ tool('superskope_chats','Read allowed conversations. Filter by name with search or by kind (group or direct). Results can be paginated.',{limit:integer,offset:integer,search:str,kind:{type:'string',enum:['group','direct']}}),
+ tool('superskope_search_messages','Search message text across readable conversations, newest first. Use nextCursor for more.',{q:str,chatId:str,limit:integer,cursor:str},['q']),
+ tool('superskope_reactions','List reactions in a readable conversation changed since a time (ISO date or Unix seconds). An empty emoji means removed.',{chatId:str,since:str,limit:integer},['chatId']),
+ tool('superskope_find_message','Find one message by its full or short ID without knowing its conversation.',{messageId:str},['messageId']),
  tool('superskope_messages','Read messages without marking read.',{chatId:str,limit:integer,offset:integer},['chatId']),
  tool('superskope_request_state','Inspect an original operation key. Never retry unknown outcomes.',{idempotencyKey:str},['idempotencyKey']),
  tool('superskope_groups','List selected groups.'),tool('superskope_group','Read selected group details and participants.',{chatId:str},['chatId']),
@@ -57,7 +60,7 @@ const WRITES=[
  write('superskope_send_attachment','Send a base64 file up to 5 MiB to a selected chat. Body has type, filename, data, and optional caption and replyTo. Needs messages:write (or messages:bot with an agent).',{chatId:str,body:object,agent:object},['chatId','body'],{scopes:['messages:write','messages:bot'],destructive:false}),
  write('superskope_react','Set your reaction on an exact message with messages:react. An empty emoji removes it.',{chatId:str,messageId:str,emoji:str},['chatId','messageId','emoji'],{scopes:['messages:react'],destructive:false,idempotent:true}),
  write('superskope_send_text','Send a text message to a selected chat. Needs messages:write (or messages:bot with an agent).',{chatId:str,text:str,replyTo:str,agent:object,mentions:strings},['chatId','text'],{scopes:['messages:write','messages:bot'],destructive:false}),
- write('superskope_create_group','Create a WhatsApp group on this phone with groups:create. groups:created also grants access to the new group.',{subject:str,participants:{type:'array',items:str,maxItems:20}},['subject','participants'],{scopes:['groups:create'],destructive:false}),
+ write('superskope_create_group','Create a WhatsApp group on this phone with groups:create. groups:created also grants access to the new group.',{subject:str,participants:{type:'array',items:str,maxItems:100},description:str},['subject','participants'],{scopes:['groups:create'],destructive:false}),
  write('superskope_leave_group','Leave a selected group with groups:leave. This can end access to it.',{chatId:str},['chatId'],{scopes:['groups:leave'],idempotent:true}),
  write('superskope_group_action','Change a selected group: add, remove, promote or demote members (groups:members), admin-only settings (groups:permissions), subject, description or picture (groups:profile), or leave (groups:leave). Group admin rules still apply.',{chatId:str,body:object},['chatId','body'],{scopes:['groups:members','groups:permissions','groups:profile','groups:leave']}),
  write('superskope_create_schedule','Create a scheduled message for a selected group with schedules:write.',{body:object},['body'],{scopes:['schedules:write'],destructive:false}),
@@ -136,6 +139,15 @@ const READ_PERMISSIONS={
   "chats:read"
  ],
  "superskope_messages": [
+  "messages:read"
+ ],
+ "superskope_search_messages": [
+  "messages:read"
+ ],
+ "superskope_reactions": [
+  "messages:read"
+ ],
+ "superskope_find_message": [
   "messages:read"
  ],
  "superskope_groups": [
@@ -235,11 +247,14 @@ export function createCustomerMCP({client,readOnly=false,lifecycle=false,scopes:
    case 'superskope_media':{const range=a.range||'bytes=0-262143',part=range.match(/^bytes=([0-9]+)-([0-9]+)$/);if(!part||!Number.isSafeInteger(Number(part[1]))||!Number.isSafeInteger(Number(part[2]))||Number(part[2])<Number(part[1])||Number(part[2])-Number(part[1])+1>262144)throw fail('Use an explicit byte range of at most 256 KiB.');const media=await client.downloadMedia(a.chatId,a.messageId,{range});if(media.bytes.length>262144)throw fail('The server did not return a bounded media chunk.');let raw='';for(const byte of media.bytes)raw+=String.fromCharCode(byte);value={...media,bytes:undefined,data:btoa(raw)};break;}
    case 'superskope_logs':value=await client.logs(a);break;
    case 'superskope_events':value=await client.events(a.after);break;
-   case 'superskope_create_group':value=await client.createGroup(a.subject,a.participants,opts);break;
+   case 'superskope_create_group':value=await client.createGroup(a.subject,a.participants,{...opts,...(a.description!==undefined?{description:a.description}:{})});break;
    case 'superskope_leave_group':value=await client.leaveGroup(a.chatId,opts);break;
    case 'superskope_status':value=await client.status();break;
    case 'superskope_chats':value=await client.chats(a);break;
    case 'superskope_messages':value=await client.messages(a.chatId,a);break;
+   case 'superskope_search_messages':value=await client.searchMessages(a.q,a);break;
+   case 'superskope_reactions':value=await client.reactions(a.chatId,a);break;
+   case 'superskope_find_message':value=await client.findMessage(a.messageId);break;
    case 'superskope_request_state':value=await client.requestState(a.idempotencyKey);break;
    case 'superskope_groups':value=await client.groups();break;
    case 'superskope_group':value=await client.group(a.chatId);break;

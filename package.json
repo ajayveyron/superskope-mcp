@@ -1,6 +1,6 @@
 {
   "name": "superskope-mcp",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "description": "WhatsApp MCP server for SuperSkope: read and act on your chats, groups, schedules and work from Claude, Cursor and other MCP clients, limited to what your API key allows.",
   "private": true,
   "type": "module",
