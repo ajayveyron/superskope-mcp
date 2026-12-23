@@ -1,5 +1,42 @@
 const fail=(message,status=400)=>Object.assign(Error(message),{status});
 const str={type:'string'},strings={type:'array',items:{type:'string'},maxItems:20},integer={type:'integer'},object={type:'object'},boolean={type:'boolean'};
+const choice=(...values)=>({...str,enum:values});
+const fields=(properties,required=[])=>({...object,properties,required,additionalProperties:false});
+const groupChat={...str,description:'Exact selected group ID ending in @g.us from superskope_chats.'};
+const scheduleFields={
+ name:{...str,minLength:1,maxLength:100},chatId:groupChat,groupName:{...str,minLength:1,maxLength:300},
+ text:{...str,maxLength:4000,description:'Required for text messages. Optional caption up to 1,000 characters for attachments.'},
+ timezone:{...str,description:'IANA time zone such as Asia/Kolkata.'},
+ startLocal:{...str,description:'Future local date and time in YYYY-MM-DDTHH:mm format, without an offset.'},
+ frequency:choice('once','daily','weekdays','weekly','monthly'),
+ enabled:{...boolean,description:'Defaults to true. Use false to save paused.'},
+ interval:{...integer,minimum:1,maximum:365,description:'Repeat every N periods. Use 1 for once.'},
+ weekdays:{type:'array',uniqueItems:true,items:{...integer,minimum:0,maximum:6},description:'Daily or weekly only. Sunday is 0. Include the first send day.'},
+ monthDays:{type:'array',uniqueItems:true,items:{...integer,minimum:1,maximum:31},description:'Monthly only. Include the first send day.'},
+ endDate:{type:['string','null'],description:'Optional inclusive local date YYYY-MM-DD.'},
+ type:{...choice('text','image','pdf'),description:'Defaults to text.'},data:{...str,description:'Base64 file data for a new attachment, up to 5 MB.'},filename:str,
+};
+const scheduleBody=fields(scheduleFields,['name','chatId','groupName','timezone','startLocal','frequency']);
+const scheduleChange=fields({...scheduleFields,
+ expectedUpdatedAt:{...str,description:'Copy updated_at exactly from superskope_schedule.'},
+ expectedNextRun:{...str,description:'Required for skip. Copy next_run exactly from superskope_schedule.'},
+},['expectedUpdatedAt']);
+const workKind=choice('ticket','task');
+const labels={type:'array',items:str,maxItems:50,description:'Complete set of label IDs. Omit to keep or use [] to clear.'};
+const dateValue={type:['string','integer','null'],description:'ISO date with time zone or Unix milliseconds. Use null to clear.'};
+const workBody=fields({
+ name:{...str,minLength:1,maxLength:160,description:'Ticket or task title, required on create.'},
+ chatId:{...str,description:'Required on create. Exact selected chat ID. Existing items cannot move.'},
+ description:{...str,maxLength:4000},status:choice('open','in_progress','waiting','resolved','cancelled'),priority:choice('low','normal','high','urgent'),
+ owner:{type:['string','null'],description:'Team member ID or null to unassign.'},dueAt:dateValue,reminderAt:{...dateValue,description:'ISO date with time zone or Unix milliseconds, no later than dueAt. Null clears it.'},
+ ticketId:{type:['string','null'],description:'Tasks only. Link a ticket from the same chat.'},
+ messageId:{type:['string','null'],description:'Indexed message ID in this chat.'},labels:{...labels,description:'Tickets only. '+labels.description},
+ expectedVersion:{...integer,minimum:1,description:'Required on edit. Copy version from superskope_work_item.'},
+});
+const chatWorkBody=fields({
+ expectedVersion:{...integer,minimum:0,description:'Copy version from superskope_chat_work, including 0.'},labels,
+ fields:{...object,maxProperties:50,additionalProperties:{type:['string','number','null']},description:'Complete map of field IDs to typed values. Omit to preserve all fields or use {} to clear.'},
+},['expectedVersion']);
 const tool=(name,description,properties={},required=[],meta={})=>({name,title:name.replace(/^superskope_/, '').replaceAll('_', ' ').replace(/^./, c=>c.toUpperCase()),description,inputSchema:{type:'object',properties,required,additionalProperties:false},...meta});
 const READ_TOOLS=[
  tool('superskope_check_number','Check a full phone number with chats:create or contacts:read.',{phoneNumber:str},['phoneNumber']),
@@ -30,11 +67,11 @@ const READ_TOOLS=[
  tool('superskope_request_state','Inspect an original operation key. Never retry unknown outcomes.',{idempotencyKey:str},['idempotencyKey']),
  tool('superskope_groups','List selected groups.'),tool('superskope_group','Read selected group details and participants.',{chatId:str},['chatId']),
  tool('superskope_schedules','List schedules for selected groups.'),
- tool('superskope_work_items','Read selected tickets or tasks.',{kind:str,chatId:str,status:str,owner:str,overdue:boolean},['kind']),
- tool('superskope_work_item','Read a selected ticket or task by ID.',{kind:str,id:str},['kind','id']),
+ tool('superskope_work_items','Read selected tickets or tasks.',{kind:workKind,chatId:str,status:str,owner:str,overdue:boolean},['kind']),
+ tool('superskope_work_item','Read a selected ticket or task by ID.',{kind:workKind,id:str},['kind','id']),
  tool('superskope_chat_work','Read labels and custom values in a selected conversation.',{chatId:str},['chatId']),
  tool('superskope_library','Read the phone-wide shared labels and saved replies; needs library:read.'),
- tool('superskope_reports','Read selected-chat reports with retained-history coverage.',{from:str,to:str})
+ tool('superskope_reports','Report on the selected chats or one chatId. Defaults to the last 30 days. Use ISO dates or timestamps, up to 366 days apart. Include coverage limits when reporting totals.',{from:str,to:str,chatId:{...str,description:'Exact selected group or direct chat ID from superskope_chats.'}})
 ];
 // Lifecycle tools affect the whole phone, so they need an explicit opt-in (SUPERSKOPE_MCP_LIFECYCLE=1 or ?lifecycle=1) on top of the key's scopes.
 const SENSITIVE_READS=[tool('superskope_connection_qr','Read the private, temporary pairing QR for this phone. Needs connection:pair and lifecycle tools turned on. Keep its contents private.',{},[],{sensitive:true,lifecycle:true,scopes:['connection:pair']})];
@@ -63,11 +100,11 @@ const WRITES=[
  write('superskope_create_group','Create a WhatsApp group on this phone with groups:create. groups:created also grants access to the new group.',{subject:str,participants:{type:'array',items:str,maxItems:100},description:str},['subject','participants'],{scopes:['groups:create'],destructive:false}),
  write('superskope_leave_group','Leave a selected group with groups:leave. This can end access to it.',{chatId:str},['chatId'],{scopes:['groups:leave'],idempotent:true}),
  write('superskope_group_action','Change a selected group: add, remove, promote or demote members (groups:members), admin-only settings (groups:permissions), subject, description or picture (groups:profile), or leave (groups:leave). Group admin rules still apply.',{chatId:str,body:object},['chatId','body'],{scopes:['groups:members','groups:permissions','groups:profile','groups:leave']}),
- write('superskope_create_schedule','Create a scheduled message for a selected group with schedules:write.',{body:object},['body'],{scopes:['schedules:write'],destructive:false}),
- write('superskope_schedule_change','Update, pause, resume, skip or delete a selected schedule with schedules:write. Put expectedUpdatedAt in body; skip also needs expectedNextRun.',{id:str,operation:str,body:object},['id','operation','body'],{scopes:['schedules:write']}),
- write('superskope_save_work','Create or update a selected ticket or task with work:write. Edits need expectedVersion.',{kind:str,id:str,body:object},['kind','body'],{scopes:['work:write']}),
- write('superskope_remove_work','Remove a selected ticket or task with work:write, using its current version.',{kind:str,id:str,expectedVersion:integer},['kind','id','expectedVersion'],{scopes:['work:write'],idempotent:true}),
- write('superskope_update_chat_work','Update labels and fields on a selected chat with work:write, using expectedVersion.',{chatId:str,body:object},['chatId','body'],{scopes:['work:write'],idempotent:true})
+ write('superskope_create_schedule','Schedule a message for a selected group. Provide name, chatId, groupName, text, timezone, startLocal and frequency. Use once for a single send.',{body:scheduleBody},['body'],{scopes:['schedules:write'],destructive:false}),
+ write('superskope_schedule_change','Always include body.expectedUpdatedAt. For update send the full schedule, including the original chatId and desired enabled state. Skip also requires expectedNextRun. Pause, resume and delete need only expectedUpdatedAt.',{id:str,operation:choice('update','pause','resume','skip','delete'),body:scheduleChange},['id','operation','body'],{scopes:['schedules:write']}),
+ write('superskope_save_work','Create with body.name and body.chatId. To edit, supply id, body.expectedVersion and only the fields to change.',{kind:workKind,id:str,body:workBody},['kind','body'],{scopes:['work:write']}),
+ write('superskope_remove_work','Remove a selected ticket or task with work:write, using its current version.',{kind:workKind,id:str,expectedVersion:integer},['kind','id','expectedVersion'],{scopes:['work:write'],idempotent:true}),
+ write('superskope_update_chat_work','Update labels and fields on a selected chat with work:write, using expectedVersion.',{chatId:str,body:chatWorkBody},['chatId','body'],{scopes:['work:write'],idempotent:true})
 ];
 // Keep discovery aligned with API permissions; selected chats and runtime checks remain API-owned.
 const READ_PERMISSIONS={

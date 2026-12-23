@@ -103,6 +103,6 @@ findMessage(messageId){return this.request('/messages/'+encodeURIComponent(messa
  chatWork(chatId){return this.request('/work/chats/'+encodeURIComponent(chatId));}
  updateChatWork(chatId,body,{idempotencyKey}={}){return this.effect('/work/chats/'+encodeURIComponent(chatId),'PUT',body,idempotencyKey);}
  library(){return this.request('/library');}
- reports({from,to}={}){const p=new URLSearchParams();if(from!==undefined)p.set('from',from);if(to!==undefined)p.set('to',to);return this.request('/reports'+(p.size?'?'+p:''));}
+ reports({from,to,chatId}={}){const p=new URLSearchParams();if(chatId!==undefined)p.set('chatId',chatId);if(from!==undefined)p.set('from',from);if(to!==undefined)p.set('to',to);return this.request('/reports'+(p.size?'?'+p:''));}
 
 }
