@@ -1,0 +1,415 @@
+{
+  "info": {
+    "_postman_id": "f182a497-1475-489a-bf95-1788f06e6579",
+    "name": "SuperSkope | Read existing WhatsApp groups",
+    "description": "Open the saved fictional responses before connecting. Import the companion environment. Add the scoped customer key to Postman Vault as superskope-api-key with api.superskope.com as its only allowed domain. All requests use GET. Keep live responses private. Setup and limits at https://github.com/ajayveyron/superskope-mcp/blob/main/examples/README.md",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{vault:superskope-api-key}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "List existing groups",
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      },
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "https://api.superskope.com/api/v1/groups?limit=100&offset={{groupsOffset}}",
+          "protocol": "https",
+          "host": [
+            "api",
+            "superskope",
+            "com"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "groups"
+          ],
+          "query": [
+            {
+              "key": "limit",
+              "value": "100"
+            },
+            {
+              "key": "offset",
+              "value": "{{groupsOffset}}"
+            }
+          ]
+        },
+        "description": "Requires groups:read. Only permitted groups appear. If hasMore is true, copy nextOffset to groupsOffset and repeat. Start at 0 for a new list."
+      },
+      "response": [
+        {
+          "name": "Two permitted groups",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "https://api.superskope.com/api/v1/groups?limit=100&offset={{groupsOffset}}",
+              "protocol": "https",
+              "host": [
+                "api",
+                "superskope",
+                "com"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "groups"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "100"
+                },
+                {
+                  "key": "offset",
+                  "value": "{{groupsOffset}}"
+                }
+              ]
+            },
+            "description": "Requires groups:read. Only permitted groups appear. If hasMore is true, copy nextOffset to groupsOffset and repeat. Start at 0 for a new list."
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"groups\": [\n    {\n      \"id\": \"120000000000000001@g.us\",\n      \"subject\": \"Orchard delivery\"\n    },\n    {\n      \"id\": \"120000000000000002@g.us\",\n      \"subject\": \"Studio proofs\"\n    }\n  ],\n  \"hasMore\": false,\n  \"nextOffset\": null\n}"
+        }
+      ]
+    },
+    {
+      "name": "Inspect a permitted group",
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      },
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "https://api.superskope.com/api/v1/groups/{{groupId}}",
+          "protocol": "https",
+          "host": [
+            "api",
+            "superskope",
+            "com"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "groups",
+            "{{groupId}}"
+          ]
+        },
+        "description": "Requires groups:read. Replace groupId with an id from the list first. Members and their identifiers may be visible. Do not share responses."
+      },
+      "response": [
+        {
+          "name": "Delivery group details",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "https://api.superskope.com/api/v1/groups/{{groupId}}",
+              "protocol": "https",
+              "host": [
+                "api",
+                "superskope",
+                "com"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "groups",
+                "{{groupId}}"
+              ]
+            },
+            "description": "Requires groups:read. Replace groupId with an id from the list first. Members and their identifiers may be visible. Do not share responses."
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"id\": \"120000000000000001@g.us\",\n  \"subject\": \"Orchard delivery\",\n  \"description\": \"Gate access for daily deliveries.\",\n  \"participants\": [\n    {\n      \"id\": \"222000000000001@lid\",\n      \"role\": \"admin\",\n      \"name\": null,\n      \"phone\": null,\n      \"self\": true\n    }\n  ],\n  \"settings\": {\n    \"messagesAdminsOnly\": false,\n    \"infoAdminsOnly\": true,\n    \"membersAddAdminsOnly\": false,\n    \"approvalRequired\": null\n  },\n  \"canManage\": true\n}"
+        }
+      ]
+    },
+    {
+      "name": "Find unanswered groups",
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      },
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "https://api.superskope.com/api/v1/stored-inbox?view=unanswered&kind=group&limit=100&offset={{inboxOffset}}",
+          "protocol": "https",
+          "host": [
+            "api",
+            "superskope",
+            "com"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "stored-inbox"
+          ],
+          "query": [
+            {
+              "key": "view",
+              "value": "unanswered"
+            },
+            {
+              "key": "kind",
+              "value": "group"
+            },
+            {
+              "key": "limit",
+              "value": "100"
+            },
+            {
+              "key": "offset",
+              "value": "{{inboxOffset}}"
+            },
+            {
+              "key": "until",
+              "value": "{{inboxUntil}}",
+              "disabled": true
+            }
+          ]
+        },
+        "description": "Requires chats:read and messages:read. Start at offset 0 with until unchecked. To continue, copy the first response’s until into inboxUntil, enable the until parameter and update inboxOffset to each nextOffset. The server derives the start of the 24-hour window. Reset before starting a new read. Responses may include message text."
+      },
+      "response": [
+        {
+          "name": "Two groups with an incoming message last",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "https://api.superskope.com/api/v1/stored-inbox?view=unanswered&kind=group&limit=100&offset={{inboxOffset}}",
+              "protocol": "https",
+              "host": [
+                "api",
+                "superskope",
+                "com"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "stored-inbox"
+              ],
+              "query": [
+                {
+                  "key": "view",
+                  "value": "unanswered"
+                },
+                {
+                  "key": "kind",
+                  "value": "group"
+                },
+                {
+                  "key": "limit",
+                  "value": "100"
+                },
+                {
+                  "key": "offset",
+                  "value": "{{inboxOffset}}"
+                },
+                {
+                  "key": "until",
+                  "value": "{{inboxUntil}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Requires chats:read and messages:read. Start at offset 0 with until unchecked. To continue, copy the first response’s until into inboxUntil, enable the until parameter and update inboxOffset to each nextOffset. The server derives the start of the 24-hour window. Reset before starting a new read. Responses may include message text."
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"accountId\": \"sample-number\",\n  \"view\": \"unanswered\",\n  \"since\": 1797321600,\n  \"until\": 1797408000,\n  \"coverage\": {\n    \"source\": \"recorded_events\",\n    \"complete\": false,\n    \"queriedAt\": 1797408000\n  },\n  \"total\": 2,\n  \"chatNames\": {\n    \"120000000000000001@g.us\": \"Orchard delivery\",\n    \"120000000000000002@g.us\": \"Studio proofs\"\n  },\n  \"results\": [\n    {\n      \"chatId\": \"120000000000000001@g.us\",\n      \"message\": {\n        \"timestamp\": 1797407100,\n        \"fromMe\": false,\n        \"fromTeam\": false,\n        \"text\": \"Which gate should we use?\"\n      }\n    },\n    {\n      \"chatId\": \"120000000000000002@g.us\",\n      \"message\": {\n        \"timestamp\": 1797406200,\n        \"fromMe\": false,\n        \"fromTeam\": false,\n        \"text\": \"Is the proof ready?\"\n      }\n    }\n  ],\n  \"hasMore\": false,\n  \"nextOffset\": null\n}"
+        },
+        {
+          "name": "No matches in visible history",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "https://api.superskope.com/api/v1/stored-inbox?view=unanswered&kind=group&limit=100&offset={{inboxOffset}}",
+              "protocol": "https",
+              "host": [
+                "api",
+                "superskope",
+                "com"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "stored-inbox"
+              ],
+              "query": [
+                {
+                  "key": "view",
+                  "value": "unanswered"
+                },
+                {
+                  "key": "kind",
+                  "value": "group"
+                },
+                {
+                  "key": "limit",
+                  "value": "100"
+                },
+                {
+                  "key": "offset",
+                  "value": "{{inboxOffset}}"
+                },
+                {
+                  "key": "until",
+                  "value": "{{inboxUntil}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Requires chats:read and messages:read. Start at offset 0 with until unchecked. To continue, copy the first response’s until into inboxUntil, enable the until parameter and update inboxOffset to each nextOffset. The server derives the start of the 24-hour window. Reset before starting a new read. Responses may include message text."
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"accountId\": \"sample-number\",\n  \"view\": \"unanswered\",\n  \"since\": 1797321600,\n  \"until\": 1797408000,\n  \"coverage\": {\n    \"source\": \"recorded_events\",\n    \"complete\": false,\n    \"queriedAt\": 1797408000\n  },\n  \"total\": 0,\n  \"chatNames\": {},\n  \"results\": [],\n  \"hasMore\": false,\n  \"nextOffset\": null\n}"
+        },
+        {
+          "name": "Missing permission",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "https://api.superskope.com/api/v1/stored-inbox?view=unanswered&kind=group&limit=100&offset={{inboxOffset}}",
+              "protocol": "https",
+              "host": [
+                "api",
+                "superskope",
+                "com"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "stored-inbox"
+              ],
+              "query": [
+                {
+                  "key": "view",
+                  "value": "unanswered"
+                },
+                {
+                  "key": "kind",
+                  "value": "group"
+                },
+                {
+                  "key": "limit",
+                  "value": "100"
+                },
+                {
+                  "key": "offset",
+                  "value": "{{inboxOffset}}"
+                },
+                {
+                  "key": "until",
+                  "value": "{{inboxUntil}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Requires chats:read and messages:read. Start at offset 0 with until unchecked. To continue, copy the first response’s until into inboxUntil, enable the until parameter and update inboxOffset to each nextOffset. The server derives the start of the 24-hour window. Reset before starting a new read. Responses may include message text."
+          },
+          "status": "Forbidden",
+          "code": 403,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"error\": \"Permission denied.\"\n}"
+        }
+      ]
+    }
+  ]
+}

@@ -22,6 +22,16 @@ Use it two ways:
 5. Ask for a summary of **Kitchen**. That excluded group should be absent from the list and return no messages. No send tool should be available.
 6. In **API and MCP → Assistants → Connected apps**, choose **Manage access → Revoke access** for the test connection. In a fresh conversation, confirm it can no longer fetch **Pickup**. Revoking access does not erase messages the client already received.
 
+## Which groups are waiting for a reply?
+
+Try the [read-only examples](examples/README.md) with fictional groups. The standalone script runs without installing a package or connecting a number. It shows the time window, latest incoming times and coverage. Use Node.js 24.2 or later.
+
+```sh
+node examples/unanswered-groups.mjs
+```
+
+The same folder includes a Postman collection, an n8n workflow and a [100-conversation exercise](examples/reply-benchmark.mjs) showing how a team response can hide an open request. The examples are separate from the MCP server.
+
 ## More examples with the right permissions
 
 - "Summarise what happened in the distributors group since Monday."
