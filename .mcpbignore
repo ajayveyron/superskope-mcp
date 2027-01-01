@@ -6,3 +6,4 @@ server.json
 *.mcpb
 glama.json
 Dockerfile
+examples/

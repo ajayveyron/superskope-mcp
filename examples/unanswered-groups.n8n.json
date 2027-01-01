@@ -1,0 +1,232 @@
+{
+  "name": "SuperSkope | Private daily list of unanswered WhatsApp groups",
+  "active": false,
+  "nodes": [
+    {
+      "id": "d4bc7769-38e0-4e5a-bf16-0b3f28f43885",
+      "name": "Try fictional data",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "ff8e949b-237f-4185-8240-01dcba84071b",
+      "name": "Two sample pages",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "function examplePages() {\n  const until = Date.parse('2026-12-16T08:00:00Z') / 1000;\n  const groups = ['Orchard delivery', 'Studio proofs'];\n  return groups.map((name, index) => {\n    const chatId = `12000000000000000${index + 1}@g.us`;\n    return {\n      accountId: 'sample-number', view: 'unanswered', since: until - 86400, until,\n      coverage: { source: 'recorded_events', complete: false, queriedAt: until },\n      total: groups.length, chatNames: { [chatId]: name },\n      results: [{ chatId, message: {\n        timestamp: until - (index + 1) * 900, fromMe: false, fromTeam: false,\n        text: index ? 'Is the proof ready?' : 'Which gate should we use?'\n      } }],\n      hasMore: index === 0, nextOffset: index === 0 ? 1 : null\n    };\n  });\n}\nreturn examplePages().map(json => ({ json }));"
+      }
+    },
+    {
+      "id": "42399b2d-4862-41f7-8b89-bcb6b3775337",
+      "name": "Daily at 08.00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        260
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "d61256b5-59cf-4375-9a38-01f2741364e9",
+      "name": "Freeze the last 24 hours",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        260
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const until = Math.floor(Date.now() / 1000);\nreturn [{ json: { since: until - 86400, until } }];"
+      }
+    },
+    {
+      "id": "5bb7dee8-9567-43e2-9c1e-b3b20d6e8811",
+      "name": "Read permitted groups",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        260
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.superskope.com/api/v1/stored-inbox",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "view",
+              "value": "unanswered"
+            },
+            {
+              "name": "kind",
+              "value": "group"
+            },
+            {
+              "name": "since",
+              "value": "={{ $json.since }}"
+            },
+            {
+              "name": "until",
+              "value": "={{ $json.until }}"
+            },
+            {
+              "name": "limit",
+              "value": "100"
+            }
+          ]
+        },
+        "options": {
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "json",
+              "neverError": false
+            }
+          },
+          "timeout": 40000,
+          "pagination": {
+            "pagination": {
+              "paginationMode": "updateAParameterInEachRequest",
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "qs",
+                    "name": "offset",
+                    "value": "={{ $pageCount === 0 ? 0 : $response.body.nextOffset }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ $response.body.hasMore !== true || !$response.body.results?.length || !Number.isSafeInteger($response.body.nextOffset) || $response.body.nextOffset < $pageCount || $response.body.nextOffset >= $response.body.total }}",
+              "requestInterval": 300
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "c4f33829-09c7-476e-a569-42259ace5d2c",
+      "name": "Private group list",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        780,
+        120
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "function createReport() {\n  const groups = new Map();\n  let account, since, until, total, partial = false, done = false;\n  const iso = seconds => new Date(seconds * 1000).toISOString();\n  function add(page) {\n    if (done || page?.view !== 'unanswered' || !page.accountId ||\n        !Number.isSafeInteger(page.since) || page.since <= 0 ||\n        !Number.isSafeInteger(page.until) || page.until < page.since ||\n        !Number.isSafeInteger(page.total) || page.total < 0 ||\n        !Array.isArray(page.results) || typeof page.hasMore !== 'boolean') {\n      throw Error('Invalid stored inbox response.');\n    }\n    if (!account) ({ accountId: account, since, until, total } = page);\n    if (page.accountId !== account || page.since !== since || page.until !== until || page.total !== total) {\n      throw Error('The inbox changed during the read. Start again.');\n    }\n    partial ||= page.coverage?.complete !== true || page.coverage?.older === 'partial';\n    for (const { chatId, message } of page.results) {\n      if (typeof chatId !== 'string' || !/^\\d[\\d-]*@g\\.us$/.test(chatId) ||\n          !Number.isSafeInteger(message?.timestamp) || message.timestamp < since ||\n          message.timestamp > until || message.fromMe || message.fromTeam || groups.has(chatId)) {\n        throw Error('Unexpected or repeated group. Start again.');\n      }\n      const name = page.chatNames?.[chatId];\n      groups.set(chatId, {\n        group: typeof name === 'string' && name.trim() ? name.trim() : chatId,\n        latestIncoming: iso(message.timestamp), chatId\n      });\n    }\n    if (page.hasMore ? !page.results.length || page.nextOffset !== groups.size || groups.size >= total\n                     : page.nextOffset !== null || groups.size !== total) {\n      throw Error('Invalid stored inbox pagination.');\n    }\n    done = !page.hasMore;\n    return page.nextOffset;\n  }\n  function finish() {\n    if (!done) throw Error('Incomplete stored inbox read.');\n    return {\n      since: iso(since), until: iso(until),\n      coverage: partial ? 'Partial. Earlier or unrecorded messages may be missing.' : 'Complete for this window',\n      matches: total,\n      note: total ? 'Review the latest incoming messages.' : 'No matching groups in the visible history.',\n      groups: [...groups.values()]\n    };\n  }\n  return { add, finish };\n}\nconst pages = $input.all();\nconst report = createReport();\nfor (const item of pages) report.add(item.json);\nconst { groups, ...summary } = report.finish();\nconst example = pages[0].json.accountId === \"sample-number\";\nreturn (groups.length ? groups : [{}]).map(group => ({ json: { example, ...summary, ...group } }));"
+      }
+    },
+    {
+      "id": "e9cde494-490a-4299-8d6b-fdd80890db6a",
+      "name": "Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -294
+      ],
+      "parameters": {
+        "width": 1030,
+        "height": 216,
+        "content": "## Which WhatsApp groups are waiting for a reply?\nUse **Try fictional data** first. Open **Private group list** to review two sample rows.\n\nFor live reads, add a **Bearer Auth** credential with chats:read and messages:read for selected groups on one linked number. Check the workflow time zone. Test the schedule branch manually before publishing. Raw HTTP results contain message text. Keep execution saving off. [Read the guide](https://github.com/ajayveyron/superskope-mcp/blob/main/examples/README.md)"
+      }
+    }
+  ],
+  "connections": {
+    "Try fictional data": {
+      "main": [
+        [
+          {
+            "node": "Two sample pages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Two sample pages": {
+      "main": [
+        [
+          {
+            "node": "Private group list",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily at 08.00": {
+      "main": [
+        [
+          {
+            "node": "Freeze the last 24 hours",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Freeze the last 24 hours": {
+      "main": [
+        [
+          {
+            "node": "Read permitted groups",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read permitted groups": {
+      "main": [
+        [
+          {
+            "node": "Private group list",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveExecutionProgress": false,
+    "saveManualExecutions": false
+  }
+}
